@@ -174,112 +174,33 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-## Using an OpenAI-compatible API (optional)
+## Backends (Ollama / OpenAI / LM Studio)
 
-In **AI settings** choose backend **OpenAI / llama-server**, set the address
-(e.g. `http://192.168.1.100:8080` — `/v1` is appended automatically) and the
-model name. `bonsai2-27B` below is an example local model (not from Ollama Hub);
-use the name your llama-server reports. A key is not required for a local
-llama-server.
+Chat and photo recognition use one model on the selected backend:
 
-The same can be set in `backend/.env`:
+- **Ollama** — local models, default; address `http://localhost:11434`.
+- **OpenAI / llama-server** — any OpenAI-compatible API, e.g.
+  `http://192.168.1.100:8080` (`/v1` is appended automatically); a key is not required.
+- **LM Studio** — local server `http://localhost:1234` (enable Developer → Start Server).
+
+The chat/photo model is chosen in **AI settings** and must support images
+(e.g. `gemma4:26b`). Article embeddings go through a separate backend:
+Ollama (default, `nomic-embed-text`) or an OpenAI-compatible API / LM Studio
+with its own address and key.
+
+The same is set in `backend/.env`:
 
 ```env
-LLM_BACKEND=openai
+LLM_BACKEND=ollama|openai|lmstudio
 USER_LLM_BASE_URL=http://192.168.1.100:8080/v1
-USER_LLM_API_KEY=local
 USER_LLM_MODEL=bonsai2-27B
 ```
 
-The key is stored only locally. Article embeddings go through the selected
-embeddings backend (Ollama by default; "AI settings" lets you set a separate
-address and key for embeddings).
-
-### LM Studio
-
-LM Studio also exposes an OpenAI-compatible API: in **AI settings** choose backend
-**LM Studio**, the default address is `http://localhost:1234` (`/v1` is appended
-automatically). In LM Studio itself enable the local server (Developer → Start
-Server). A key is usually not needed. Via `.env`:
-
-```env
-LLM_BACKEND=lmstudio
-LMSTUDIO_BASE_URL=http://localhost:1234/v1
-```
-
-Photo recognition uses the same model as chat: the selected backend and model
-must support images (e.g. `gemma4:26b` in Ollama, or a vision model on an
-OpenAI-compatible API).
+Keys are stored only locally.
 
 ## API
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/auth/status` | Whether a user exists and the session is active |
-| POST | `/api/auth/setup` | Create the single username and password |
-| POST | `/api/auth/login` | Sign in |
-| POST | `/api/auth/logout` | Sign out |
-| POST | `/api/auth/password` | Change password |
-| POST | `/api/auth/reset/request` | Send a password-reset code by email |
-| POST | `/api/auth/reset/confirm` | Change password using the email code |
-| GET | `/api/health` | Status and active model |
-| GET | `/api/config` | Current backend/model for the UI |
-| POST | `/api/chat` | Chat; the reply streams via SSE (`data: {content}`) |
-| POST | `/api/documents/extract` | Photo/PDF/DOCX → recognized text + health markers (JSON) |
-| POST | `/api/records` | Save a lab-result record (markers) to the medical record |
-| GET | `/api/records` | List of record cards (`?profile_id=` — profile only, `critical_count`) |
-| GET | `/api/records/trends` | Marker dynamics over dates (`?profile_id=`), including the norm corridor `ref_low`/`ref_high` |
-| GET | `/api/records/compare` | Compare two records (`?a=&b=`) — per-marker changes |
-| GET | `/api/records/longterm` | Per-year marker summary for a period (`?from=&to=`) |
-| POST | `/api/records/longterm/report` | AI health report for the period based on the yearly summary (SSE stream) |
-| GET | `/api/records/export.pdf` | Export the medical record to PDF (`?profile_id=`) |
-| GET | `/api/records/{id}` | Record with markers (critical ones have the `critical` field) |
-| GET | `/api/records/{id}/image` | Original scan photo attached to the record |
-| DELETE | `/api/records/{id}` | Delete a record from the card |
-| GET | `/api/markers/catalog` | Marker catalog: categories, canonical names, synonyms |
-| POST | `/api/articles` | Upload a scientific article (PDF/DOCX/TXT) → chunks + embeddings + summary |
-| GET | `/api/articles` | List of articles |
-| POST | `/api/articles/search` | Semantic search across all articles |
-| POST | `/api/articles/{id}/search` | Search inside one article (for "Discuss with AI") |
-| DELETE | `/api/articles/{id}` | Delete an article |
-| POST | `/api/analysis` | Analytical report "labs ↔ articles" (SSE streaming, `?profile_id=`) |
-| GET | `/api/settings` | Current AI settings (secrets masked) |
-| POST | `/api/settings` | Save selected models and parameters |
-| POST | `/api/settings/ollama-models` | List of models from a running Ollama |
-| POST | `/api/settings/openai-models` | List of models from an OpenAI-compatible API (llama-server) |
-| POST | `/api/settings/kiwix-books` | Check Kiwix and list ZIM books |
-| GET | `/api/kiwix/image` | Proxy images from ZIM articles (`?zim=&path=`) |
-| POST | `/api/settings/telegram-test` | Validate the Telegram bot token (`getMe`) |
-| GET | `/api/settings/telegram-status` | Telegram bot status: configured/running, STT/TTS |
-| POST | `/api/settings/smtp-test` | Test SMTP for password reset |
-| GET | `/api/logs` | Latest lines of the app log |
-| GET | `/api/logs/download` | Download the log (.log) |
-| POST | `/api/logs/client` | Write a frontend error into the log/audit |
-| DELETE | `/api/logs` | Clear the app log |
-| GET | `/api/logs/kiwix` | Wikipedia tool trace (`data/kiwix.log`) |
-| GET | `/api/logs/kiwix/download` | Download the Kiwix request log |
-| DELETE | `/api/logs/kiwix` | Clear the Kiwix request log |
-| GET | `/api/notes` | List of notes (AI takeaways) |
-| POST | `/api/notes` | Save a note (can be linked to an article) |
-| DELETE | `/api/notes/{id}` | Delete a note |
-| GET | `/api/memory` | Long-term memory snapshot (facts, recaps, portrait) |
-| POST | `/api/memory/facts` | Add/update a fact (L1) |
-| DELETE | `/api/memory/facts/{id}` | Delete a fact |
-| DELETE | `/api/memory` | Clear profile memory (L0–L3) |
-| GET | `/api/notes/export.pdf` | Export notes to PDF |
-| GET | `/api/profiles` | List of profiles + current (single profile) |
-| POST | `/api/profiles` | Not supported: there is always a single profile (403) |
-| PATCH | `/api/profiles/{id}` | Update a profile (name, birth_year, sex, height_cm, weight_kg, blood_type) |
-| POST | `/api/profiles/{id}/activate` | Make a profile current |
-| GET | `/api/profiles/current` | Current profile |
-| DELETE | `/api/profiles/{id}` | Not supported: there is always a single profile (403) |
-| GET | `/api/reminders` | List of reminders (`?profile_id=`) |
-| POST | `/api/reminders` | Create a lab-retest reminder |
-| DELETE | `/api/reminders/{id}` | Delete a reminder |
-| GET | `/api/audit` | Audit log of actions (with type filter) |
-| DELETE | `/api/audit` | Clear the audit log |
-| GET | `/api/backup/export` | Download a ZIP archive of all data (DB, photos, articles, settings) |
-| POST | `/api/backup/import` | Restore data from a ZIP archive |
+Full HTTP API reference — [docs/API.en.md](docs/API.en.md). Key endpoints: `/api/chat` (SSE streaming), `/api/documents/extract`, `/api/records`, `/api/articles`, `/api/settings`.
 
 ## Backup
 
@@ -296,90 +217,30 @@ In the settings ("AI settings") there is a "Backup" section:
 
 ## Step 2 — document processing
 
-The "Lab photo" and "Document (PDF/DOCX)" buttons in the chat:
-
-- **Images**: a vision model recognizes the form text (OCR).
-- **PDF/DOCX**: text is extracted locally (PyMuPDF / python-docx), form tables are read row by row.
-- Then the LLM extracts health markers into JSON: `{name, value, unit, reference_range, status}`.
-- The result is shown as a table in the UI; the "Ask AI" button sends the parse into the chat.
-- The prompt includes the catalog of known markers (canonical names and
-  synonyms/abbreviations grouped by category), so the model maps `HGB`, `WBC`,
-  `ALT` to canonical names right away. If a marker is not in the catalog, its
-  name is kept as in the form (no substitution).
-- If a marker name is not found in the catalog (new/unfamiliar/garbled
-  marker), the app looks it up in the offline Wikipedia (Kiwix) and refines
-  the parse; a "Refined via Wikipedia" block with article links appears under
-  the table. If Kiwix is unavailable, the original parse is kept.
-
-Photo recognition requires a model that supports images:
-
-```bash
-ollama pull gemma4:26b   # supports images
-```
+The "Lab photo" and "Document (PDF/DOCX)" buttons in the chat: the image is
+recognized by the model (the same one as chat; it must support images),
+PDF/DOCX are extracted locally. The LLM extracts health markers into JSON
+`{name, value, unit, reference_range, status}` and shows a table in the UI.
+The prompt includes the marker catalog (canonical names and synonyms);
+unfamiliar markers are refined via the offline Wikipedia (Kiwix) with a
+7-day cache.
 
 ## Step 3 — personal medical record (SQLite)
 
-Recognized markers are automatically saved into `data/medical.db` (excluded from git):
-
-- Table `records` — date, source, summary.
-- Table `markers` — name, value, unit, reference range, deviation.
-
-The "My medical card" tab shows lab history: date, source, number of markers,
-summary. Records expand into a marker table and can be deleted with the
-"Delete" button.
-
-The "Trends" button shows a chart per marker with the norm corridor (dashed
-bounds and a shaded band), dates and value points. The "Compare" button opens
-a panel: pick two tests (earlier/later) and get a table of changes — increase,
-decrease, appeared/disappeared marker and status change.
-
-The "Multi-year report" button collects all tests for the selected period
-(e.g. 2018-2025; years are entered manually, defaulting to the earliest and
-latest record) into a marker-by-year table: median, measurement count and a
-row assessment (persistently above/below norm, improving, worsening,
-fluctuating). The "Generate AI report" button builds an overall health text for
-the period from that summary; the report is informational and does not replace
-a doctor.
-
-### Critical deviations (alarms)
-
-Some markers have critical thresholds (for example, hemoglobin below
-70 g/L, glucose above 27.8 mmol/L, platelets below 20, potassium below/above
-2.5/6.5 mmol/L, etc.):
-
-- in the marker table critical values are highlighted with a pulsing
-  red "⚠ Critical!" badge;
-- in the record list a "⚠ N crit." badge appears;
-- the `get_medical_card` AI tool prints a "WARNING: CRITICAL deviations that
-  require immediate medical attention" block at the start of a reply;
-- the thresholds and synonyms database lives in `backend/app/services/critical.py`,
-  while canonical marker names and synonyms live in
-  `backend/app/services/marker_catalog.py`.
+Recognized markers are saved automatically into `data/medical.db`
+(`records` and `markers` tables). The "My medical card" tab: lab history,
+trend charts with the norm corridor, comparison of two tests, a
+marker-by-year report with an AI health assessment for the period. Critical
+values are highlighted with a "⚠ Critical!" badge and the AI tool warns about
+them at the start of a reply.
 
 ## Marker catalog and Wikipedia help
 
-The single marker catalog (`backend/app/services/marker_catalog.py`) contains
-51 markers, 16 categories and 242 synonyms (Russian/English names and
-abbreviations). It is used everywhere a marker name needs to be matched:
-
-- name normalization when writing to the medical card ("Hb", "HGB" and
-  "Hemoglobin" are the same);
-- the document-recognition prompt — the model maps synonyms and abbreviations
-  from the form to canonical names right away;
-- grouping dynamics in trends and labels in alarms/reminders;
-- the `GET /api/markers/catalog` API — the full list for the UI.
-
-If a marker is missing from the catalog, the app queries the offline Wikipedia
-through Kiwix and caches the found help in the `wiki_cache` table (SQLite) for
-7 days — including the negative "not found" result, to avoid repeating the
-search. The help is used:
-
-- when parsing documents (an extra LLM pass + a sources block in the UI);
-- in the `get_medical_card`, `get_marker_trends` and `check_marker_norm` chat
-  tools — the model gets help for unfamiliar markers.
-
-Any Kiwix, network or timeout failure does not affect the main answer: the help
-is simply omitted.
+`backend/app/services/marker_catalog.py` — 51 markers, 16 categories,
+242 synonyms: name normalization when writing, recognition prompts, trends.
+If a marker is missing from the catalog, the help is taken from the offline
+Wikipedia (Kiwix) and cached in SQLite for 7 days; Kiwix failures do not
+affect the main answer.
 
 ## AI settings menu
 
@@ -394,22 +255,11 @@ The "AI settings" button in the side menu:
 
 ## Step 4 — scientific article database (ChromaDB / RAG)
 
-In the "Article database" tab:
-
-- Upload PDF/DOCX/TXT → text is extracted, split into overlapping chunks,
-  embeddings are computed per chunk via Ollama (`nomic-embed-text`),
-  the LLM writes a short summary. OpenAI / llama-server is not used for embeddings.
-- Chunks are stored in ChromaDB (`data/chroma`, cosine metric), article
-  metadata in SQLite.
-- Semantic search: the query is embedded and matched against all chunks,
-  returning relevant fragments with their closeness. Each fragment can be
-  discussed with the AI.
-
-Required local Ollama models:
-
-```bash
-ollama pull nomic-embed-text
-```
+Upload PDF/DOCX/TXT → the text is split into overlapping chunks, embeddings
+are computed per chunk (backend chosen in **AI settings**; Ollama
+`nomic-embed-text` by default), the LLM writes a short summary. Chunks are
+stored in ChromaDB (cosine metric), metadata in SQLite. Semantic search
+returns relevant fragments that can be discussed with the AI.
 
 ## Step 5 — analytical report "labs ↔ articles"
 
@@ -588,24 +438,6 @@ chips disappear after the first message and reappear when "New dialog" is presse
 
 ## Roadmap (next steps)
 
-Implemented:
-
-- MVP with chat, photo/PDF/DOCX processing and a personal medical record (SQLite);
-- scientific article database with RAG search (ChromaDB) and the analytical report;
-- notes (AI takeaways) with PDF export;
-- health profiles and lab-retest reminders;
-- AI tools (function calling: reading the card/articles/memory, writing lab records and memory facts)
-  over the active profile's data;
-- backup: ZIP export and restore (`medical.db`, `settings.json`, `auth.json`, `chroma/`, `media/`);
-- marker catalog with name normalization, parse refinement and chat help via
-  the offline Wikipedia (with caching), pytest tests in CI;
-- marker trend charts with a norm corridor and two-record comparison;
-- long-term report: per-year marker summary and an AI health assessment for a period;
-- Telegram bot: text chat, lab-report photos into the card, voice messages, reminders;
-- action audit, logs, desktop window (pywebview), Windows build (PyInstaller + CI);
-- long-term assistant memory L0–L3 (facts, recaps, portrait) locally in SQLite;
-- mobile web layout (burger menu, bottom nav; not a store app).
-
 Possible next steps (not prioritized):
 
 - "Monthly summary" auto-digest — an LLM summary of marker dynamics over 30 days;
@@ -614,49 +446,11 @@ Possible next steps (not prioritized):
 ## Structure
 
 ```
-backend/app/
-  main.py            # FastAPI, serves the frontend
-  config.py          # settings from .env
-  routes/chat.py     # POST /api/chat (SSE streaming)
-  routes/documents.py# POST /api/documents/extract (photo/PDF/DOCX)
-  routes/records.py  # CRUD of the medical record (SQLite)
-  routes/articles.py # article upload/search (RAG)
-  routes/analysis.py # analytical report "labs ↔ articles"
-  routes/settings.py # Ollama model settings
-  routes/notes.py    # notes (AI takeaways on articles) + PDF export
-  routes/profiles.py # health profile (single profile: read/rename)
-  routes/reminders.py# lab-retest reminders
-  routes/backup.py    # ZIP backup export/import
-  routes/kiwix.py     # image proxy for ZIM articles (offline Wikipedia)
-  routes/logs.py      # application log
-  services/telegram_bot.py # Telegram bot: chat, lab-report photos, reminders, memory
-  services/voice.py  # optional STT/TTS for Telegram (faster-whisper, edge-tts)
-  services/llm.py    # Ollama / OpenAI client + function calling
-  services/tools.py  # AI tools (articles, card, memory; writes labs and facts)
-  services/audit.py  # user action audit
-  services/document.py   # text extraction from PDF/DOCX + chunking
-  services/extractor.py  # LLM extraction of health markers into JSON
-  services/marker_catalog.py # marker catalog: categories and synonyms
-  services/critical.py   # critical marker thresholds (alarms)
-  services/norms.py      # reference-norms reference (sex/age)
-  services/kiwix.py      # offline Wikipedia (Kiwix) client
-  services/wiki_lookup.py# Wikipedia help for a marker + SQLite cache
-  services/i18n.py       # RU/EN localization
-  services/memory.py     # long-term memory L0–L3 (facts, recaps, portrait)
-  routes/memory.py       # GET/POST/DELETE /api/memory
-  services/database.py   # SQLite: records, markers, articles, profiles, reminders, memory
-  services/embeddings.py # embeddings via Ollama
-  services/articles_db.py# ChromaDB: article chunks and semantic search
-  services/auth.py           # single local user (username/password)
-  routes/auth.py             # /api/auth/status, setup, login, logout, password, reset
-  services/settings_store.py # runtime model settings (data/settings.json)
-  services/pdf_export.py # medical card and notes export to PDF (DejaVu Sans)
-backend/tests/         # pytest: catalog, norms, cache/grounding, extraction, memory
-frontend/
-  index.html         # chat UI, recognition panel, profiles, reminders, memory
-  css/style.css
-  js/app.js          # response streaming, document uploads, voice input, Memory tab
-data/                # databases (SQLite, ChromaDB) — not in git
+backend/app/      # FastAPI: routes/ (HTTP endpoints) and services/ (LLM, RAG, memory, bot, DB)
+backend/tests/    # pytest
+frontend/         # builder-less HTML/CSS/JS UI
+deploy/proxmox/   # deployment scripts (install, update, Caddy, systemd)
+data/             # databases (SQLite, ChromaDB) — not in git
 ```
 
 ## Security
