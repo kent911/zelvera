@@ -272,6 +272,11 @@
               </select>
               <span class="field-hint" data-i18n="settings.backendHint">Ollama — локальные модели. OpenAI — любой совместимый API, например llama-server. LM Studio — локальный сервер моделей.</span>
             </label>
+            <label class="field">
+              <span data-i18n="settings.chatModel">Модель (чат и распознавание фото)</span>
+              <input type="text" id="set-chat-model" placeholder="gemma4:26b" />
+              <span class="field-hint" data-i18n="settings.chatModelHint">Одна модель используется и для чата, и для распознавания фото анализов.</span>
+            </label>
             <div id="openai-settings" class="hidden">
               <label class="field">
                 <span data-i18n="settings.openaiUrl">Адрес OpenAI API / llama-server</span>
@@ -295,46 +300,47 @@
                 <span class="field-hint" data-i18n="settings.lmstudioKeyHint">LM Studio по умолчанию не требует ключ. Оставьте пустым, если не задавали его в настройках сервера.</span>
               </label>
             </div>
-            <div class="settings-group" id="ollama-url-field">
-              <span class="modal-title modal-title-sm" data-i18n="settings.ollamaTitle">Ollama — поиск по статьям</span>
-              <label class="field">
-                <span data-i18n="settings.ollamaUrl">Адрес сервера Ollama</span>
-                <input type="text" id="set-ollama-url" placeholder="http://localhost:11434" />
-                <span class="field-hint" data-i18n="settings.ollamaUrlHint">Сервер с моделями Ollama, например http://192.168.88.100:11434. По нему строится поиск в базе статей. Если движок чата — Ollama, диалог тоже идёт сюда.</span>
-              </label>
-              <label class="field">
-                <span data-i18n="settings.embedModel">Эмбеддинг-модель</span>
-                <input type="text" id="set-embed-model" placeholder="nomic-embed-text" />
-                <span class="field-hint" data-i18n="settings.embedModelHint">Модель векторов для поиска по вашим статьям (обычно nomic-embed-text). Всегда через адрес Ollama выше, даже если чат на llama-server.</span>
-              </label>
-            </div>
             <div class="modal-row">
               <button id="btn-refresh-models" class="action-btn" data-i18n="settings.refreshModels">Обновить список моделей</button>
               <span id="models-status" class="models-status"></span>
             </div>
             <label class="field">
-              <span data-i18n="settings.chatModel">Модель для чата</span>
-              <input type="text" id="set-chat-model" placeholder="gemma4:26b" />
-            </label>
-            <label class="field">
-              <span data-i18n="settings.visionBackend">Движок для фото</span>
-              <select id="set-vision-backend">
-                <option value="" data-i18n="settings.visionBackendInherit">Как у чата</option>
-                <option value="ollama" data-i18n="settings.backendOllama">Ollama</option>
-                <option value="openai" data-i18n="settings.backendOpenai">OpenAI / llama-server</option>
-                <option value="lmstudio" data-i18n="settings.backendLmStudio">LM Studio</option>
-              </select>
-              <span class="field-hint" data-i18n="settings.visionBackendHint">Для распознавания фото можно выбрать другой движок, чем для чата. llama-server без mmproj картинки не читает.</span>
-            </label>
-            <label class="field">
-              <span data-i18n="settings.visionModel">Vision-модель (распознавание фото анализов)</span>
-              <input type="text" id="set-vision-model" placeholder="gemma4:26b" />
-            </label>
-            <label class="field">
               <span data-i18n="settings.numCtx">Размер контекста модели, токенов (num_ctx)</span>
               <input type="number" id="set-num-ctx" min="2048" step="1024" placeholder="32768" />
               <span class="field-hint" data-i18n="settings.numCtxHint">Например: 32768, 65536, 131072. Влияет на то, сколько текста статей ИИ «видит» за один ответ.</span>
             </label>
+            <div class="settings-group" id="ollama-url-field">
+              <span class="modal-title modal-title-sm" data-i18n="settings.embedTitle">Поиск по статьям (эмбеддинги)</span>
+              <label class="field">
+                <span data-i18n="settings.embedBackend">Движок эмбеддингов</span>
+                <select id="set-embed-backend">
+                  <option value="ollama" data-i18n="settings.backendOllama">Ollama</option>
+                  <option value="openai" data-i18n="settings.backendOpenai">OpenAI / llama-server</option>
+                  <option value="lmstudio" data-i18n="settings.backendLmStudio">LM Studio</option>
+                </select>
+                <span class="field-hint" data-i18n="settings.embedBackendHint">Модель, которая превращает статьи и запросы в векторы для поиска. По умолчанию — Ollama.</span>
+              </label>
+              <label class="field">
+                <span data-i18n="settings.embedModel">Эмбеддинг-модель</span>
+                <input type="text" id="set-embed-model" placeholder="nomic-embed-text" />
+                <span class="field-hint" data-i18n="settings.embedModelHint">Модель векторов для поиска по вашим статьям (обычно nomic-embed-text для Ollama; для OpenAI-совместимых API — например text-embedding-3-small).</span>
+              </label>
+              <label class="field" id="embed-ollama-url-field">
+                <span data-i18n="settings.ollamaUrl">Адрес сервера Ollama</span>
+                <input type="text" id="set-ollama-url" placeholder="http://localhost:11434" />
+                <span class="field-hint" data-i18n="settings.ollamaUrlHint">Используется, когда движок эмбеддингов — Ollama. Если движок чата — Ollama, диалог тоже идёт сюда.</span>
+              </label>
+              <label class="field hidden" id="embed-api-url-field">
+                <span data-i18n="settings.embedApiUrl">Адрес API эмбеддингов</span>
+                <input type="text" id="set-embed-api-url" placeholder="http://192.168.1.100:8080" />
+                <span class="field-hint" data-i18n="settings.embedApiUrlHint">Свой OpenAI-совместимый сервер для эмбеддингов. Суффикс /v1 добавится сам. Пусто — используется адрес движка чата.</span>
+              </label>
+              <label class="field hidden" id="embed-api-key-field">
+                <span data-i18n="settings.embedApiKey">API-ключ эмбеддингов</span>
+                <input type="password" id="set-embed-api-key" placeholder="local" autocomplete="off" />
+                <span class="field-hint" data-i18n="settings.embedApiKeyHint">Пусто — используется ключ движка чата.</span>
+              </label>
+            </div>
           </div>
         </details>
         <div class="modal-divider"></div>
@@ -356,6 +362,45 @@
               <button id="btn-kiwix-books" class="action-btn" data-i18n="settings.checkBooks">Проверить список книг</button>
               <span id="kiwix-status" class="models-status"></span>
             </div>
+          </div>
+        </details>
+        <div class="modal-divider"></div>
+        <details class="settings-collapse" id="telegram-settings">
+          <summary class="settings-collapse-head">
+            <span class="modal-title modal-title-sm" data-i18n="settings.telegramTitle">Telegram-бот</span>
+          </summary>
+          <div class="settings-collapse-body">
+            <label class="field">
+              <span data-i18n="settings.telegramToken">Токен бота (от @BotFather)</span>
+              <input type="password" id="set-telegram-token" placeholder="123456:ABC-DEF..." autocomplete="off" />
+              <span class="field-hint" data-i18n="settings.telegramTokenHint">Получите токен у @BotFather в Telegram. Хранится только в папке данных на этом устройстве.</span>
+            </label>
+            <label class="field">
+              <span data-i18n="settings.telegramAllowedIds">Разрешённые Telegram ID (через запятую)</span>
+              <input type="text" id="set-telegram-allowed-ids" placeholder="123456789, 987654321" />
+              <span class="field-hint" data-i18n="settings.telegramAllowedIdsHint">Бот отвечает только этим пользователям. Свой ID можно узнать у @userinfobot.</span>
+            </label>
+            <label class="field">
+              <span data-i18n="settings.telegramProxy">Прокси для Telegram (необязательно)</span>
+              <input type="text" id="set-telegram-proxy" placeholder="http://192.168.1.10:3128" />
+              <span class="field-hint" data-i18n="settings.telegramProxyHint">Укажите, если из контейнера нет прямого доступа к api.telegram.org (например, socks5://user:pass@host:1080).</span>
+            </label>
+            <label class="field field-check">
+              <input type="checkbox" id="set-telegram-ipv4" />
+              <span data-i18n="settings.telegramForceIpv4">Подключаться к Telegram только по IPv4 (если IPv6 недоступен)</span>
+            </label>
+            <div class="modal-row">
+              <button id="btn-telegram-test" class="action-btn" data-i18n="settings.telegramTest">Проверить токен</button>
+              <span id="telegram-status" class="models-status"></span>
+            </div>
+            <label class="field field-check">
+              <input type="checkbox" id="set-telegram-voice" />
+              <span data-i18n="settings.telegramVoice">Голосовые сообщения (распознавание и озвучка ответов)</span>
+            </label>
+            <label class="field field-check">
+              <input type="checkbox" id="set-telegram-reminders" />
+              <span data-i18n="settings.telegramReminders">Напоминания о пересдаче анализов в Telegram</span>
+            </label>
           </div>
         </details>
         <div class="modal-divider"></div>
@@ -417,45 +462,6 @@
               <button id="btn-smtp-test" class="action-btn" data-i18n="settings.smtpTest">Отправить пробное письмо</button>
               <span id="smtp-status" class="models-status"></span>
             </div>
-          </div>
-        </details>
-        <div class="modal-divider"></div>
-        <details class="settings-collapse" id="telegram-settings">
-          <summary class="settings-collapse-head">
-            <span class="modal-title modal-title-sm" data-i18n="settings.telegramTitle">Telegram-бот</span>
-          </summary>
-          <div class="settings-collapse-body">
-            <label class="field">
-              <span data-i18n="settings.telegramToken">Токен бота (от @BotFather)</span>
-              <input type="password" id="set-telegram-token" placeholder="123456:ABC-DEF..." autocomplete="off" />
-              <span class="field-hint" data-i18n="settings.telegramTokenHint">Получите токен у @BotFather в Telegram. Хранится только в папке данных на этом устройстве.</span>
-            </label>
-            <label class="field">
-              <span data-i18n="settings.telegramAllowedIds">Разрешённые Telegram ID (через запятую)</span>
-              <input type="text" id="set-telegram-allowed-ids" placeholder="123456789, 987654321" />
-              <span class="field-hint" data-i18n="settings.telegramAllowedIdsHint">Бот отвечает только этим пользователям. Свой ID можно узнать у @userinfobot.</span>
-            </label>
-            <label class="field">
-              <span data-i18n="settings.telegramProxy">Прокси для Telegram (необязательно)</span>
-              <input type="text" id="set-telegram-proxy" placeholder="http://192.168.1.10:3128" />
-              <span class="field-hint" data-i18n="settings.telegramProxyHint">Укажите, если из контейнера нет прямого доступа к api.telegram.org (например, socks5://user:pass@host:1080).</span>
-            </label>
-            <label class="field field-check">
-              <input type="checkbox" id="set-telegram-ipv4" />
-              <span data-i18n="settings.telegramForceIpv4">Подключаться к Telegram только по IPv4 (если IPv6 недоступен)</span>
-            </label>
-            <div class="modal-row">
-              <button id="btn-telegram-test" class="action-btn" data-i18n="settings.telegramTest">Проверить токен</button>
-              <span id="telegram-status" class="models-status"></span>
-            </div>
-            <label class="field field-check">
-              <input type="checkbox" id="set-telegram-voice" />
-              <span data-i18n="settings.telegramVoice">Голосовые сообщения (распознавание и озвучка ответов)</span>
-            </label>
-            <label class="field field-check">
-              <input type="checkbox" id="set-telegram-reminders" />
-              <span data-i18n="settings.telegramReminders">Напоминания о пересдаче анализов в Telegram</span>
-            </label>
           </div>
         </details>
         <div class="modal-divider"></div>

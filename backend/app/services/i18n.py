@@ -79,7 +79,7 @@ RU = {
     "document.pdf_no_text": "В PDF не найдено текстового слоя. Возможно, это сканированный документ — отправьте его как фото.",
     "document.docx_open_failed": "Не удалось открыть DOCX: {err}",
     "document.docx_no_text": "В DOCX не найдено текста.",
-    "embeddings.empty": "Ollama не вернул эмбеддинги.",
+    "embeddings.empty": "Модель эмбеддингов не вернула векторы.",
     "embeddings.api_error": "Ошибка embeddings API: {err}",
     # --- AI tools (tool descriptions and results) ---
     "tool.search_articles.desc": "Смысловой поиск в базе научных статей пользователя. Возвращает релевантные фрагменты статей с их названиями. Используй, когда пользователь спрашивает о научных данных, исследованиях или хочет найти информацию в своих статьях.",
@@ -627,7 +627,7 @@ EN = {
     "document.pdf_no_text": "No text layer found in the PDF. It may be a scanned document — upload it as a photo instead.",
     "document.docx_open_failed": "Failed to open DOCX: {err}",
     "document.docx_no_text": "No text found in the DOCX.",
-    "embeddings.empty": "Ollama did not return embeddings.",
+    "embeddings.empty": "The embedding model returned no vectors.",
     "embeddings.api_error": "Embeddings API error: {err}",
     # --- AI tools (tool descriptions and results) ---
     "tool.search_articles.desc": "Semantic search across the user's scientific articles database. Returns relevant article fragments with their titles. Use when the user asks about scientific data, research, or wants to find information in their articles.",

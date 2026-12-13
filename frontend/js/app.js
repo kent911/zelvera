@@ -125,8 +125,9 @@ const setKiwixZim = document.getElementById("set-kiwix-zim");
 const btnKiwixBooks = document.getElementById("btn-kiwix-books");
 const kiwixStatus = document.getElementById("kiwix-status");
 const setChatModel = document.getElementById("set-chat-model");
-const setVisionBackend = document.getElementById("set-vision-backend");
-const setVisionModel = document.getElementById("set-vision-model");
+const setEmbedBackend = document.getElementById("set-embed-backend");
+const setEmbedApiUrl = document.getElementById("set-embed-api-url");
+const setEmbedApiKey = document.getElementById("set-embed-api-key");
 const setEmbedModel = document.getElementById("set-embed-model");
 const setNumCtx = document.getElementById("set-num-ctx");
 const setTelegramToken = document.getElementById("set-telegram-token");
@@ -2852,10 +2853,15 @@ async function openSettings() {
     setKiwixUrl.value = data.kiwix_base_url || "";
     setKiwixZim.value = data.kiwix_zim_name || "";
     const kiwixDetails = document.getElementById("kiwix-settings");
-    if (kiwixDetails) kiwixDetails.open = !data.kiwix_base_url;
+    if (kiwixDetails) kiwixDetails.open = false;
     setChatModel.value = data.chat_model || "";
-    if (setVisionBackend) setVisionBackend.value = data.vision_backend || "";
-    setVisionModel.value = data.vision_model || "";
+    if (setEmbedBackend) setEmbedBackend.value = data.embed_backend || "ollama";
+    syncEmbedBackendFields();
+    if (setEmbedApiUrl) setEmbedApiUrl.value = (data.embed_api_url || "").replace(/\/v1\/?$/, "");
+    if (setEmbedApiKey) {
+      setEmbedApiKey.value = "";
+      setEmbedApiKey.placeholder = data.embed_api_key_set === "1" ? t("settings.secretKeep") : "local";
+    }
     setEmbedModel.value = data.embed_model || "";
     setNumCtx.value = data.num_ctx || "";
     if (setTelegramToken) {
@@ -2863,7 +2869,7 @@ async function openSettings() {
       setTelegramToken.placeholder = data.telegram_bot_token_set === "1" ? t("settings.secretKeep") : "123456:ABC-DEF...";
     }
     const telegramDetails = document.getElementById("telegram-settings");
-    if (telegramDetails) telegramDetails.open = data.telegram_bot_token_set !== "1";
+    if (telegramDetails) telegramDetails.open = false;
     setTelegramAllowedIds.value = data.telegram_allowed_ids || "";
     setTelegramProxy.value = data.telegram_proxy || "";
     setTelegramIpv4.checked = (data.telegram_force_ipv4 || "1") !== "0";
@@ -2891,6 +2897,16 @@ async function openSettings() {
   } catch (err) {
     setModelsStatus(t("settings.error", { msg: err.message }), true);
   }
+}
+
+function syncEmbedBackendFields() {
+  const urlField = document.getElementById("embed-ollama-url-field");
+  const apiField = document.getElementById("embed-api-url-field");
+  const keyField = document.getElementById("embed-api-key-field");
+  const isOllama = (setEmbedBackend?.value || "ollama") === "ollama";
+  if (urlField) urlField.classList.toggle("hidden", !isOllama);
+  if (apiField) apiField.classList.toggle("hidden", isOllama);
+  if (keyField) keyField.classList.toggle("hidden", isOllama);
 }
 
 async function refreshKiwixBooks() {
@@ -3128,8 +3144,9 @@ async function saveSettings() {
     kiwix_base_url: setKiwixUrl.value.trim(),
     kiwix_zim_name: setKiwixZim.value.trim(),
     chat_model: setChatModel.value.trim(),
-    vision_backend: setVisionBackend?.value || "",
-    vision_model: setVisionModel.value.trim(),
+    embed_backend: setEmbedBackend?.value || "ollama",
+    embed_api_url: setEmbedApiUrl?.value.trim() || "",
+    embed_api_key: setEmbedApiKey?.value.trim() || "",
     embed_model: setEmbedModel.value.trim(),
     num_ctx: setNumCtx.value.trim(),
     telegram_bot_token: setTelegramToken.value.trim(),
@@ -3180,6 +3197,7 @@ setLlmBackend?.addEventListener("change", () => {
   refreshModels();
 });
 btnKiwixBooks.addEventListener("click", refreshKiwixBooks);
+setEmbedBackend?.addEventListener("change", syncEmbedBackendFields);
 btnTelegramTest?.addEventListener("click", testTelegramToken);
 settingsModal.addEventListener("click", (e) => {
   if (e.target === settingsModal) closeSettings();
@@ -3328,7 +3346,6 @@ auditActionFilter.addEventListener("change", refreshAudit);
 btnAuditClear.addEventListener("click", clearAudit);
 
 setupModelPicker(setChatModel);
-setupModelPicker(setVisionModel);
 setupModelPicker(setEmbedModel);
 
 btnUploadArticle.addEventListener("click", () => fileArticle.click());

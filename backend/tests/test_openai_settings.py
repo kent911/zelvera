@@ -91,24 +91,24 @@ def test_coalesce_system_messages_single_leading():
     assert all(m["role"] != "system" for m in out[1:])
 
 
-def test_vision_backend_inherits_chat_then_overrides(tmp_path, monkeypatch):
+def test_vision_follows_chat_backend(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_store, "DATA_DIR", tmp_path)
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(settings_store, "_cache", None)
-    settings_store.update(llm_backend="openai")
+    settings_store.update(llm_backend="openai", chat_model="bonsai2-27B")
+    # Одна модель на чат и фото: движок и модель всегда как у чата.
     assert settings_store.vision_backend() == "openai"
-    settings_store.update(vision_backend="ollama")
+    assert settings_store.vision_model() == "bonsai2-27B"
+    settings_store.update(llm_backend="ollama")
     assert settings_store.vision_backend() == "ollama"
-    settings_store.update(vision_backend="")
-    assert settings_store.vision_backend() == "openai"
 
 
-def test_vision_backend_rejects_unknown(tmp_path, monkeypatch):
+def test_vision_model_follows_chat_model(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_store, "DATA_DIR", tmp_path)
     monkeypatch.setattr(settings_store, "SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(settings_store, "_cache", None)
-    settings_store.update(llm_backend="openai", vision_backend="nonsense")
-    assert settings_store.vision_backend() == "openai"
+    settings_store.update(chat_model="qwen2.5:14b")
+    assert settings_store.vision_model() == "qwen2.5:14b"
 
 
 def test_probe_llm_openai_down(tmp_path, monkeypatch):

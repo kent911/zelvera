@@ -22,8 +22,9 @@ DEFAULTS = {
     "lmstudio_api_key": "local",
     "ollama_base_url": env_settings.ollama_base_url,
     "chat_model": env_settings.ollama_model,
-    "vision_backend": "",
-    "vision_model": env_settings.ollama_vision_model,
+    "embed_backend": "",
+    "embed_api_url": "",
+    "embed_api_key": "",
     "embed_model": env_settings.ollama_embed_model,
     "num_ctx": str(env_settings.ollama_num_ctx),
     "ollama_keep_alive": env_settings.ollama_keep_alive,
@@ -57,7 +58,8 @@ DEFAULTS = {
 _cache: dict[str, str] | None = None
 
 ALLOW_EMPTY_KEYS = {
-    "vision_backend",
+    "embed_backend",
+    "embed_api_url",
     "suggest_chips",
     "recovery_email",
     "smtp_host",
@@ -70,6 +72,7 @@ ALLOW_EMPTY_KEYS = {
 SECRET_KEYS = (
     "openai_api_key",
     "lmstudio_api_key",
+    "embed_api_key",
     "telegram_bot_token",
     "smtp_password",
 )
@@ -127,16 +130,23 @@ def llm_backend() -> str:
 
 
 def vision_backend() -> str:
-    """Движок для фото. Пусто — как у чата; иначе ollama, openai или lmstudio."""
-    value = (_load().get("vision_backend") or "").strip().lower()
-    if value in BACKENDS:
-        return value
+    """Движок для фото: одна модель делает и чат, и распознавание — как у чата."""
     return llm_backend()
 
 
-def openai_base_url() -> str:
-    """Адрес OpenAI-совместимого API: OpenAI/llama-server или LM Studio."""
-    if llm_backend() == "lmstudio":
+def vision_model() -> str:
+    """Модель для фото: та же, что и у чата."""
+    return get("chat_model")
+
+
+def embed_backend() -> str:
+    """Движок эмбеддингов статей. Пусто — Ollama; иначе ollama/openai/lmstudio."""
+    value = (_load().get("embed_backend") or "").strip().lower()
+    return value if value in BACKENDS else "ollama"
+
+
+def _base_url_for(backend: str) -> str:
+    if backend == "lmstudio":
         url = (
             _load().get("lmstudio_base_url")
             or env_settings.lmstudio_base_url
@@ -157,8 +167,8 @@ def openai_base_url() -> str:
     return url + "/v1"
 
 
-def openai_api_key() -> str:
-    if llm_backend() == "lmstudio":
+def _api_key_for(backend: str) -> str:
+    if backend == "lmstudio":
         key = (_load().get("lmstudio_api_key") or "").strip()
     else:
         key = (
@@ -167,6 +177,31 @@ def openai_api_key() -> str:
             or ""
         ).strip()
     return key or "local"
+
+
+def openai_base_url() -> str:
+    """Адрес OpenAI-совместимого API: OpenAI/llama-server или LM Studio."""
+    return _base_url_for(llm_backend())
+
+
+def openai_api_key() -> str:
+    return _api_key_for(llm_backend())
+
+
+def embed_base_url() -> str:
+    """Адрес API для эмбеддингов. Своё поле; пусто — адрес движка чата."""
+    own = (_load().get("embed_api_url") or "").strip().rstrip("/")
+    if own:
+        return normalize_openai_base_url(own)
+    return _base_url_for(embed_backend())
+
+
+def embed_api_key() -> str:
+    """Ключ API для эмбеддингов. Своё поле; пусто — ключ движка чата."""
+    own = (_load().get("embed_api_key") or "").strip()
+    if own:
+        return own
+    return _api_key_for(embed_backend())
 
 
 def normalize_openai_base_url(url: str) -> str:
@@ -230,9 +265,9 @@ def update(**kwargs: str) -> dict[str, str]:
             stripped = stripped.lower()
             if stripped not in BACKENDS:
                 stripped = "ollama"
-        if key == "vision_backend":
+        if key == "embed_backend":
             stripped = stripped.lower()
-            if stripped not in BACKENDS:
+            if stripped and stripped not in BACKENDS:
                 stripped = ""
         if (stripped or key in ALLOW_EMPTY_KEYS) and stripped != current.get(key):
             current[key] = stripped

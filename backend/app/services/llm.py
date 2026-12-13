@@ -83,7 +83,7 @@ def _openai_chat_model() -> str:
 
 
 def _openai_vision_model() -> str:
-    return settings_store.get("vision_model") or settings.user_llm_vision_model
+    return settings_store.vision_model() or settings.user_llm_vision_model
 
 
 def coalesce_system_messages(messages: list[ChatMessage]) -> list[ChatMessage]:
@@ -489,7 +489,7 @@ async def _vision_max_tokens() -> int | None:
 
 async def _describe_ollama(image_b64: str) -> str:
     base_url = settings_store.get("ollama_base_url")
-    model = settings_store.get("vision_model")
+    model = settings_store.vision_model()
     url = f"{base_url}/api/chat"
     options: dict = {"num_ctx": await _num_ctx()}
     max_tokens = await _vision_max_tokens()
@@ -528,7 +528,7 @@ async def _describe_ollama(image_b64: str) -> str:
 
 async def _ocr_ollama(image_b64: str) -> str:
     base_url = settings_store.get("ollama_base_url")
-    model = settings_store.get("vision_model")
+    model = settings_store.vision_model()
     url = f"{base_url}/api/chat"
     payload = {
         "model": model,
