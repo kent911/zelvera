@@ -34,8 +34,8 @@ graph TD
 ```
 
 - Chat and function calling go to the selected backend: Ollama or an OpenAI-compatible API (llama-server).
-- Photo recognition has its own backend; llama-server without mmproj cannot read images, so OCR falls back to Ollama.
-- Article embeddings always go through Ollama. llama-server / OpenAI does not talk to ChromaDB: the `search_articles` tool embeds the query with Ollama, then searches ChromaDB.
+- Photo recognition uses the same model as chat: one model handles both dialogue and images.
+- Article embeddings go through the selected embeddings backend (Ollama by default; an OpenAI-compatible API or LM Studio with its own address and key can be chosen). llama-server / OpenAI does not talk to ChromaDB: the `search_articles` tool embeds the query, then searches ChromaDB.
 - Data stays local in `data/` (SQLite + ChromaDB).
 
 ## Getting started
@@ -97,7 +97,7 @@ ollama serve
 ```
 
 Default models (configurable in `backend/.env`):
-- chat and vision-based photo recognition: `gemma4:26b`
+- chat and photo recognition (one model): `gemma4:26b`
 - embeddings for articles: `nomic-embed-text` (`ollama pull nomic-embed-text`)
 
 The model is kept in Ollama memory for 30 minutes (`OLLAMA_KEEP_ALIVE`,
@@ -191,7 +191,9 @@ USER_LLM_API_KEY=local
 USER_LLM_MODEL=bonsai2-27B
 ```
 
-The key is stored only locally. Article embeddings still go through Ollama.
+The key is stored only locally. Article embeddings go through the selected
+embeddings backend (Ollama by default; "AI settings" lets you set a separate
+address and key for embeddings).
 
 ### LM Studio
 
@@ -205,9 +207,9 @@ LLM_BACKEND=lmstudio
 LMSTUDIO_BASE_URL=http://localhost:1234/v1
 ```
 
-Photo recognition has its own backend ("Backend for photos"): you can keep chat
-on llama-server and vision on Ollama. llama-server without mmproj cannot read
-images.
+Photo recognition uses the same model as chat: the selected backend and model
+must support images (e.g. `gemma4:26b` in Ollama, or a vision model on an
+OpenAI-compatible API).
 
 ## API
 
@@ -309,7 +311,7 @@ The "Lab photo" and "Document (PDF/DOCX)" buttons in the chat:
   the parse; a "Refined via Wikipedia" block with article links appears under
   the table. If Kiwix is unavailable, the original parse is kept.
 
-Photo recognition requires a vision model in Ollama:
+Photo recognition requires a model that supports images:
 
 ```bash
 ollama pull gemma4:26b   # supports images
@@ -386,8 +388,8 @@ The "AI settings" button in the side menu:
 - backend: Ollama or an OpenAI-compatible API (llama-server);
 - Ollama and/or llama-server address (`http://192.168.1.100:8080`, `/v1` is appended);
 - "Refresh model list" — fetches models from the selected backend;
-- a separate "Backend for photos" (same as chat / Ollama / llama-server);
-- choose the chat model, vision model and embedding model (can be typed manually);
+- choose the model (shared by chat and photo recognition) and the embedding model (can be typed manually);
+- a separate embeddings backend: Ollama / OpenAI-compatible API / LM Studio, with its own address and key;
 - the choice survives restarts (`data/settings.json`); takes priority over `.env`.
 
 ## Step 4 — scientific article database (ChromaDB / RAG)
